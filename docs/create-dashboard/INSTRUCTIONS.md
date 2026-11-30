@@ -4,12 +4,14 @@ Follow these instructions when someone wants to create or change a map dashboard
 
 While you follow them, they replace the developer rules of this repository (e.g. test-driven development, the user runs the tests): the person you work with is not a developer.
 
-All files these instructions mention are in the dashkit repository on GitHub. Read them online, at `https://raw.githubusercontent.com/geodienst/dashkit/v<version>/<path>`. Don't download the repository.
+These instructions mention other files as `<dashkit>/…`. To find out what `<dashkit>` stands for, look into the dashboard folder:
 
-`<version>` is the package version the dashboard uses:
-
-- new dashboard: the latest one (`npm view @geodienst/dashkit version`)
-- existing dashboard: the installed one (`version` in `node_modules/@geodienst/dashkit/package.json`)
+1. If the folder `node_modules/@geodienst/dashkit/docs` exists, `<dashkit>` is `node_modules/@geodienst/dashkit`. Read the files there, not online.
+2. If it doesn't exist, but the dashboard has a `package.json` that lists `@geodienst/dashkit`, run `npm install` and look again.
+3. If it still doesn't exist, read the files online. Don't download the repository. `<version>` is the installed version (`version` in `node_modules/@geodienst/dashkit/package.json`), or for a new dashboard the latest one (`npm view @geodienst/dashkit version`):
+   - `<dashkit>/docs/…` is `https://raw.githubusercontent.com/geodienst/dashkit/v<version>/docs/…`
+   - every other `<dashkit>/…` is `https://raw.githubusercontent.com/geodienst/dashkit/v<version>/projects/geodienst/dashkit/…`
+4. After you have installed the package in a new dashboard, look again, starting with 1.
 
 Before you start, check that Git and Node 26 are installed. If one is missing, install it, or guide the person through installing it, in plain words.
 
@@ -95,7 +97,7 @@ Show this list, in the person's language. Keep the command names as they are:
 
 ## 5. Check every wish against the catalogue
 
-`docs/create-dashboard/components.md` lists everything that is possible. What isn't in it isn't possible yet.
+`<dashkit>/docs/create-dashboard/components.md` lists everything that is possible. What isn't in it isn't possible yet.
 
 - **Possible:** note which component does it.
 - **Not possible:** say clearly that it isn't possible yet. Explain that a developer could extend the library, but that this is more work. Propose the closest alternative that works now, and let the person choose.
@@ -106,11 +108,12 @@ Show this list, in the person's language. Keep the command names as they are:
 
 ## 6. How to build
 
-- Create the dashboard as a new Angular app in the folder the person opened. It must be a Git repository (`ng new` creates one, if Git is installed). Use the Angular version the library requires (see `peerDependencies` in `projects/geodienst/dashkit/package.json`).
-- Install exactly that version from npm (`npm install @geodienst/dashkit@<version>`) and set it up as described in the package README (`projects/geodienst/dashkit/README.md`).
-- To learn how a component is used, read its files: for `gd-<name>`, `projects/geodienst/dashkit/src/lib/<name>/<name>.ts` lists its inputs and outputs, and `<name>.spec.ts` next to it shows it in use.
+- Create the dashboard as a new Angular app in the folder the person opened. It must be a Git repository (`ng new` creates one, if Git is installed). Use the Angular version the library requires (see `peerDependencies` in `<dashkit>/package.json`).
+- Install the latest version from npm (`npm install @geodienst/dashkit@<version>`) and set it up as described in the package README (`<dashkit>/README.md`).
+- To learn how a component is used, read its files: for `gd-<name>`, `<dashkit>/src/lib/<name>/<name>.ts` lists its inputs and outputs, and `<name>.spec.ts` next to it shows it in use.
+- In the dashboard's code, import the components only from `@geodienst/dashkit`, never from the files you read.
 - The dashboard loads its data itself. A Google Sheet shared as "Anyone with the link can view" is available as CSV at `https://docs.google.com/spreadsheets/d/<sheet id>/gviz/tq?tqx=out:csv`.
-- Never change the library.
+- Never change the library, also not the files in `node_modules`.
 
 ## 7. Hand over
 
