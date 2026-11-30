@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- `@geodienst/dashkit/testing`: `MarkerStub` is gone, `gd-map-view` no longer renders `mgl-marker`.
+  App tests read the markers from `GeoJSONSourceStub` (`data`) and trigger clicks and hovers on `LayerStub`.
+
+### Changed
+
+- `gd-map-view` draws all markers in one WebGL layer instead of one DOM element per item, so maps with many items stay fast.
+  The name of an item is shown in a tooltip at the pointer.
+
+### Added
+
+- `gd-map-view`: `cluster` groups markers that are close to each other into one marker with their number; a click on it zooms in.
+
 ## 0.3.0
 
 ### Added

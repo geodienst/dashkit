@@ -2,15 +2,16 @@ import { Component, Directive, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   ControlComponent,
+  GeoJSONSourceComponent,
   GeolocateControlDirective,
+  LayerComponent,
   MapComponent,
-  MarkerComponent,
   NavigationControlDirective,
   ScaleControlDirective,
 } from '@maplibre/ngx-maplibre-gl';
 import { MapView } from '@geodienst/dashkit';
 
-// MapLibre needs WebGL, which the test DOM does not have, so the map, marker and controls are replaced by plain stand-ins.
+// MapLibre needs WebGL, which the test DOM does not have, so the map, source, layer and controls are replaced by plain stand-ins.
 @Component({ selector: 'mgl-map', template: '<ng-content />' })
 export class MapStub {
   readonly mapStyle = input();
@@ -19,13 +20,29 @@ export class MapStub {
   readonly locale = input();
   readonly fitBounds = input();
   readonly fitBoundsOptions = input();
+  readonly cursorStyle = input<string>();
+  readonly missingStyleImageResolver = input<(id: string) => void | Promise<void>>();
   readonly mapLoad = output<unknown>();
   readonly moveStart = output<unknown>();
 }
 
-@Component({ selector: 'mgl-marker', template: '<ng-content />' })
-export class MarkerStub {
-  readonly lngLat = input();
+@Component({ selector: 'mgl-geojson-source', template: '' })
+export class GeoJSONSourceStub {
+  readonly id = input();
+  readonly data = input();
+  readonly cluster = input();
+}
+
+// A test triggers a click or hover on the layer by emitting on these outputs.
+@Component({ selector: 'mgl-layer', template: '' })
+export class LayerStub {
+  readonly id = input();
+  readonly type = input();
+  readonly source = input();
+  readonly layout = input();
+  readonly layerClick = output<unknown>();
+  readonly layerMouseMove = output<unknown>();
+  readonly layerMouseLeave = output<unknown>();
 }
 
 @Component({ selector: 'mgl-control', template: '<ng-content />' })
@@ -49,8 +66,16 @@ export class GeolocateStub {}
 export function stubMapLibre() {
   TestBed.overrideComponent(MapView, {
     remove: {
-      imports: [MapComponent, MarkerComponent, ControlComponent, NavigationControlDirective, ScaleControlDirective, GeolocateControlDirective],
+      imports: [
+        MapComponent,
+        GeoJSONSourceComponent,
+        LayerComponent,
+        ControlComponent,
+        NavigationControlDirective,
+        ScaleControlDirective,
+        GeolocateControlDirective,
+      ],
     },
-    add: { imports: [MapStub, MarkerStub, ControlStub, NavigationStub, ScaleStub, GeolocateStub] },
+    add: { imports: [MapStub, GeoJSONSourceStub, LayerStub, ControlStub, NavigationStub, ScaleStub, GeolocateStub] },
   });
 }

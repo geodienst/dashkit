@@ -6,6 +6,8 @@
     [locale]="locale"
     [fitBounds]="bounds()"
     [fitBoundsOptions]="fitBoundsOptions"
+    [cursorStyle]="hovered() ? 'pointer' : ''"
+    [missingStyleImageResolver]="drawImage"
     (mapLoad)="onMapLoad($event)"
     (moveStart)="onMoveStart($event)"
   >
@@ -34,13 +36,25 @@
         }
       </div>
     </mgl-control>
-    @for (item of shownItems(); track $index) {
-      <mgl-marker [lngLat]="[item.location.lon, item.location.lat]">
-        <gd-marker-icon [icon]="item.icon" [matTooltip]="item.name" (click)="markerClick.emit(item)" />
-      </mgl-marker>
-    }
+    <mgl-geojson-source id="items" [data]="features()" [cluster]="cluster()" />
+    <mgl-layer
+      id="items"
+      type="symbol"
+      source="items"
+      [layout]="layout"
+      (layerClick)="onLayerClick($event)"
+      (layerMouseMove)="onLayerMove($event)"
+      (layerMouseLeave)="hovered.set(undefined)"
+    />
   </mgl-map>
 }
+@if (hovered(); as hovered) {
+  @if (hovered.name) {
+    <div class="tooltip" role="tooltip" [style.left.px]="hovered.x" [style.top.px]="hovered.y">{{ hovered.name }}</div>
+  }
+}
+<!-- Never visible: the marker images on the map are drawn with its colours, size and icon font. -->
+<gd-marker-icon class="probe" aria-hidden="true" />
 <div class="bottom-right">
   @if (!small() && (movedByUser() || filtered())) {
     <button matButton="elevated" (click)="resetView()">

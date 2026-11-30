@@ -1,12 +1,20 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { clearTranslations, loadTranslations } from '@angular/localize';
 import { MatButtonHarness } from '@angular/material/button/testing';
-import { MatTooltip } from '@angular/material/tooltip';
 import { StyleSpecification } from 'maplibre-gl';
 import { MapButton, MapItem, MapView } from './map-view';
-import { ControlStub, GeolocateStub, MapStub, NavigationStub, ScaleStub, stubMapLibre } from '@geodienst/dashkit/testing';
+import {
+  ControlStub,
+  GeoJSONSourceStub,
+  GeolocateStub,
+  LayerStub,
+  MapStub,
+  NavigationStub,
+  ScaleStub,
+  stubMapLibre,
+} from '@geodienst/dashkit/testing';
 
 const style: StyleSpecification = { version: 8, sources: {}, layers: [] };
 
@@ -26,6 +34,32 @@ function createMapView() {
   return fixture;
 }
 
+function source(fixture: ComponentFixture<unknown>) {
+  return fixture.debugElement.query(By.directive(GeoJSONSourceStub))?.componentInstance as GeoJSONSourceStub | undefined;
+}
+
+function layer(fixture: ComponentFixture<unknown>) {
+  return fixture.debugElement.query(By.directive(LayerStub))?.componentInstance as LayerStub | undefined;
+}
+
+// jsdom has neither a canvas context nor the font loading API; these stand-ins record what is drawn.
+function stubCanvas() {
+  const image = { width: 30, height: 30, data: new Uint8ClampedArray(30 * 30 * 4) };
+  const context = {
+    scale: vi.fn(),
+    beginPath: vi.fn(),
+    arc: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    fillText: vi.fn(),
+    getImageData: vi.fn(() => image),
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
+  vi.stubGlobal('devicePixelRatio', 1);
+  Object.defineProperty(document, 'fonts', { configurable: true, value: { load: vi.fn(async () => []) } });
+  return { context, image };
+}
+
 const mapButtons: MapButton[] = [
   { id: 'first', icon: 'list', label: 'First' },
   { id: 'second', icon: 'map', label: 'Second' },
@@ -36,6 +70,7 @@ describe('MapView', () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+    Reflect.deleteProperty(document, 'fonts');
     clearTranslations();
   });
 
@@ -47,32 +82,98 @@ describe('MapView', () => {
     expect(map.mapStyle()).toBe(style);
   });
 
-  it('shows a marker at the location of each shown item', async () => {
+  it('draws the shown items as features of one map layer, not as one element per item', async () => {
     const fixture = createMapView();
     await fixture.whenStable();
 
-    const markers = fixture.debugElement.queryAll(By.css('mgl-marker'));
-    expect(markers.map((marker) => marker.componentInstance.lngLat())).toEqual([
-      [5, 52],
-      [6, 51],
-      [7, 53],
-    ]);
+    expect(fixture.nativeElement.querySelectorAll('mgl-marker').length).toBe(0);
+    expect(fixture.debugElement.queryAll(By.directive(LayerStub)).length).toBe(1);
+    expect(source(fixture)?.data()).toEqual({
+      type: 'FeatureCollection',
+      features: [
+        { type: 'Feature', geometry: { type: 'Point', coordinates: [5, 52] }, properties: { index: 0, icon: 'child_care' } },
+        { type: 'Feature', geometry: { type: 'Point', coordinates: [6, 51] }, properties: { index: 1, icon: 'groups' } },
+        { type: 'Feature', geometry: { type: 'Point', coordinates: [7, 53] }, properties: { index: 2, icon: 'transgender' } },
+      ],
+    });
   });
 
-  it('shows markers only for the shown items', async () => {
+  it('draws features only for the shown items', async () => {
     const fixture = createMapView();
-    fixture.componentRef.setInput('shownItems', [places[0]]);
+    fixture.componentRef.setInput('shownItems', [places[1]]);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelectorAll('mgl-marker').length).toBe(1);
+    expect(source(fixture)?.data()).toEqual({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [6, 51] }, properties: { index: 0, icon: 'groups' } }],
+    });
   });
 
-  it('shows the icon of each item in its marker', async () => {
+  it('draws only its own missing images: the icon in the look of the marker icon', async () => {
+    const fixture = createMapView();
+    await fixture.whenStable();
+    const { context, image } = stubCanvas();
+    const map = fixture.debugElement.query(By.directive(MapStub)).componentInstance as MapStub;
+    const addImage = vi.fn();
+    map.mapLoad.emit({ addImage });
+
+    // The second one belongs to the basemap.
+    await map.missingStyleImageResolver()?.('gd-marker:groups');
+    await map.missingStyleImageResolver()?.('airport');
+
+    expect(context.fillText.mock.calls.map(([text]) => text)).toEqual(['groups']);
+    expect(addImage.mock.calls).toEqual([['gd-marker:groups', image, { pixelRatio: 1 }]]);
+  });
+
+  it('does not cluster the markers by default', async () => {
     const fixture = createMapView();
     await fixture.whenStable();
 
-    const icons = fixture.nativeElement.querySelectorAll('mgl-marker mat-icon');
-    expect([...icons].map((icon: Element) => icon.textContent?.trim())).toEqual(['child_care', 'groups', 'transgender']);
+    expect(source(fixture)?.cluster()).toBe(false);
+  });
+
+  it('clusters the markers when cluster is set', async () => {
+    const fixture = createMapView();
+    fixture.componentRef.setInput('cluster', true);
+    await fixture.whenStable();
+
+    expect(source(fixture)?.cluster()).toBe(true);
+  });
+
+  it('draws the missing image of a cluster with its number of items', async () => {
+    const fixture = createMapView();
+    await fixture.whenStable();
+    const { context, image } = stubCanvas();
+    const map = fixture.debugElement.query(By.directive(MapStub)).componentInstance as MapStub;
+    const addImage = vi.fn();
+    map.mapLoad.emit({ addImage });
+
+    await map.missingStyleImageResolver()?.('gd-cluster:12');
+
+    expect(context.fillText.mock.calls.map(([text]) => text)).toEqual(['12']);
+    expect(addImage.mock.calls).toEqual([['gd-cluster:12', image, { pixelRatio: 1 }]]);
+  });
+
+  it('zooms into a clicked cluster and shows the reset button', async () => {
+    const fixture = createMapView();
+    fixture.componentRef.setInput('cluster', true);
+    await fixture.whenStable();
+    const map = fixture.debugElement.query(By.directive(MapStub)).componentInstance as MapStub;
+    const easeTo = vi.fn();
+    const getClusterExpansionZoom = vi.fn(async () => 9);
+    map.mapLoad.emit({ easeTo, getSource: () => ({ getClusterExpansionZoom }) });
+    const clicked: unknown[] = [];
+    fixture.componentInstance.markerClick.subscribe((item) => clicked.push(item));
+
+    layer(fixture)?.layerClick.emit({
+      features: [{ geometry: { type: 'Point', coordinates: [5.5, 51.5] }, properties: { cluster_id: 7 } }],
+    });
+    await fixture.whenStable();
+
+    expect(getClusterExpansionZoom).toHaveBeenCalledWith(7);
+    expect(easeTo).toHaveBeenCalledWith({ center: [5.5, 51.5], zoom: 9 });
+    expect(clicked).toEqual([]);
+    expect(await TestbedHarnessEnvironment.loader(fixture).getAllHarnesses(MatButtonHarness)).toHaveLength(1);
   });
 
   it('shows the number of shown items of all items in the count gauge', async () => {
@@ -139,20 +240,53 @@ describe('MapView', () => {
     const clicked: unknown[] = [];
     fixture.componentInstance.markerClick.subscribe((item) => clicked.push(item));
 
-    fixture.nativeElement.querySelector('mgl-marker gd-marker-icon').click();
+    layer(fixture)?.layerClick.emit({ features: [{ properties: { index: 1 } }] });
 
-    expect(clicked).toEqual([places[0]]);
+    expect(clicked).toEqual([places[1]]);
   });
 
-  it('shows the name of each item as tooltip on hover over its marker', async () => {
+  it('shows the name of an item as tooltip at the pointer, with a pointer cursor, while hovering over its marker', async () => {
     const fixture = createMapView();
     await fixture.whenStable();
+    const map = fixture.debugElement.query(By.directive(MapStub)).componentInstance as MapStub;
 
-    // Only the markers; the legend's "Other" icons have tooltips too.
-    const tooltips = fixture.debugElement
-      .queryAll(By.css('mgl-marker gd-marker-icon'))
-      .map((element) => element.injector.get(MatTooltip));
-    expect(tooltips.map((tooltip) => tooltip.message)).toEqual(['A', 'B', 'C']);
+    layer(fixture)?.layerMouseMove.emit({ features: [{ properties: { index: 1 } }], point: { x: 100, y: 50 } });
+    await fixture.whenStable();
+
+    const tooltip: HTMLElement | null = fixture.nativeElement.querySelector('[role=tooltip]');
+    expect(tooltip?.textContent?.trim()).toBe('B');
+    expect(tooltip?.style.left).toBe('100px');
+    expect(tooltip?.style.top).toBe('50px');
+    expect(map.cursorStyle()).toBe('pointer');
+  });
+
+  it('hides the tooltip and the pointer cursor when the pointer leaves the marker', async () => {
+    const fixture = createMapView();
+    await fixture.whenStable();
+    const map = fixture.debugElement.query(By.directive(MapStub)).componentInstance as MapStub;
+    layer(fixture)?.layerMouseMove.emit({ features: [{ properties: { index: 1 } }], point: { x: 100, y: 50 } });
+    await fixture.whenStable();
+    // Guards the assertions below: without a tooltip they would pass for the wrong reason.
+    expect(fixture.nativeElement.querySelector('[role=tooltip]')).not.toBeNull();
+
+    layer(fixture)?.layerMouseLeave.emit({});
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[role=tooltip]')).toBeNull();
+    expect(map.cursorStyle()).toBe('');
+  });
+
+  it('shows no tooltip while hovering over a cluster', async () => {
+    const fixture = createMapView();
+    fixture.componentRef.setInput('cluster', true);
+    await fixture.whenStable();
+    const map = fixture.debugElement.query(By.directive(MapStub)).componentInstance as MapStub;
+
+    layer(fixture)?.layerMouseMove.emit({ features: [{ properties: { cluster_id: 7 } }], point: { x: 100, y: 50 } });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('[role=tooltip]')).toBeNull();
+    expect(map.cursorStyle()).toBe('pointer');
   });
 
   it("shows MapLibre's zoom buttons without the compass", async () => {
