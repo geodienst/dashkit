@@ -42,11 +42,13 @@ Ask the person what should come next. If they don't know, suggest a few things i
 
 For each wish:
 
-1. Check it against the catalogue (see step 5).
-2. Build it right away, without asking first. Run the tests (`npm test`) yourself: the person can't judge test results.
-3. Start the dashboard (`npm start`) and let the person look at it in the browser.
-4. Ask whether they like what they see, and suggest a few changes they could make instead, e.g. put it on the other side, use a different icon, change a text. Suggest only changes the catalogue allows.
-5. If they want a change, make it and go back to 3. If they like it, save the step: commit everything with a short message in plain words that says what the step added, e.g. "Filter by category". Then ask what should come next.
+1. If it could also be a question you can answer in the chat (e.g. "give me a list of all institutions"), answer it and ask "Do you want to see this in the dashboard?". Continue only if they say yes.
+2. Check it against the catalogue (see step 5).
+3. Build it right away, without asking first. Place it on the same page as the map, so that both are visible at once, e.g. a list beside the map. Use tabs only if the person asks for them.
+4. Run the tests (`npm test`) yourself: the person can't judge test results.
+5. Start the dashboard (`npm start`) and let the person look at it in the browser.
+6. Ask whether they like what they see, and suggest a few changes they could make instead, e.g. put it on the other side, use a different icon, change a text. Suggest only changes the catalogue allows.
+7. If they want a change, make it and go back to 5. If they like it, save the step: commit everything with a short message in plain words that says what the step added, e.g. "Filter by category". Then ask what should come next.
 
 If they don't ask for a change but go straight on to the next wish, that also means they like it: save the step before you start on the new wish.
 
@@ -92,6 +94,6 @@ Write in the new dashboard folder:
 
 - a `README.md` in plain words: how to start the dashboard and how to update its data.
 
-If `WISHES.md` still contains wishes, remind the person to open an issue for each, as in step 3.
+If `WISHES.md` still contains wishes, remind the person to open an issue for each, as in step 5.
 
 Putting the dashboard online isn't covered by these instructions. If the person asks, say so and suggest asking the developers.
