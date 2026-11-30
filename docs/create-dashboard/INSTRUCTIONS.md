@@ -122,7 +122,7 @@ Write in the new dashboard folder:
 - `AGENTS.md` (read by most AI tools) and `CLAUDE.md` (read by Claude Code), each with only this line, so that an AI session started later in the dashboard folder finds these instructions again:
 
   ```markdown
-  To change this dashboard, read and follow https://raw.githubusercontent.com/geodienst/dashkit/master/docs/create-dashboard/INSTRUCTIONS.md
+  To change this dashboard, read and follow `node_modules/@geodienst/dashkit/docs/create-dashboard/INSTRUCTIONS.md`. If it doesn't exist, run `npm install` first.
   ```
 
 - a `README.md` in plain words: how to start the dashboard and how to update its data.
