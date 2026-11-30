@@ -48,6 +48,8 @@ For each wish:
 4. Ask whether they like what they see, and suggest a few changes they could make instead, e.g. put it on the other side, use a different icon, change a text. Suggest only changes the catalogue allows.
 5. If they want a change, make it and go back to 3. If they like it, save the step: commit everything with a short message in plain words that says what the step added, e.g. "Filter by category". Then ask what should come next.
 
+If they don't ask for a change but go straight on to the next wish, that also means they like it: save the step before you start on the new wish.
+
 Repeat until the person says the dashboard is done.
 
 ### Going back
