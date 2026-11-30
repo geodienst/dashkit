@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.3
+
+The components themselves are unchanged.
+
+### Added
+
+- The package contains the guide for creating a dashboard (`docs/create-dashboard/`) and the TypeScript sources of the components (`src/lib/`), so that an AI coding assistant can read them locally.
+- Commands for the person who builds a dashboard with the guide: "help", "what next", "history" and "revert".
+
+### Changed
+
+- New dashboards refer to the guide in the installed package instead of the one on GitHub.
+  Existing dashboards keep using the one on GitHub. To switch, install this version and replace the line in their `AGENTS.md` and `CLAUDE.md` with:
+
+  ```markdown
+  To change this dashboard, read and follow `node_modules/@geodienst/dashkit/docs/create-dashboard/INSTRUCTIONS.md`. If it doesn't exist, run `npm install` first.
+  ```
+
+- The guide is easier to follow for simpler AI models.
+
 ## 0.3.0
 
 ### Added
