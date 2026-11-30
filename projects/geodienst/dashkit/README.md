@@ -4,9 +4,9 @@ Building blocks for map dashboards: a map with markers, filters, a legend, lists
 
 ## Create your own dashboard (no programming needed)
 
-1. Install the AI assistant [OpenCode](https://opencode.ai) and connect it to an AI provider when it asks. It works on your computer, so it can build the dashboard for you.
-   Other AI coding assistants (e.g. Claude Code) work too; a plain chat AI like ChatGPT in the browser isn't enough.
-2. Create an empty folder for your dashboard and open it in OpenCode.
+1. Install an AI coding assistant of your choice, for example [OpenCode](https://opencode.ai) or [Claude Code](https://claude.com/claude-code), and connect it to an AI provider or log in when it asks.
+   It has to work on your computer, so it can build the dashboard for you; a plain chat AI like ChatGPT in the browser isn't enough.
+2. Create an empty folder for your dashboard and open it in your AI coding assistant.
 3. Paste this message:
 
    > Make sure Git and Node 26 are installed, and install them if not. Then read <https://raw.githubusercontent.com/geodienst/dashkit/master/docs/create-dashboard/INSTRUCTIONS.md> and follow it. I want to create a dashboard.
