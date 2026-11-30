@@ -111,6 +111,23 @@ mgl-map {
   height: 100%;
 }
 
-gd-marker-icon {
-  cursor: pointer;
+.probe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Looks like a Material tooltip; centred below the pointer. */
+.tooltip {
+  position: absolute;
+  transform: translate(-50%, 20px);
+  padding: 4px 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--mat-sys-inverse-surface);
+  color: var(--mat-sys-inverse-on-surface);
+  font: var(--mat-sys-body-small);
+  border-radius: var(--mat-sys-corner-extra-small);
 }

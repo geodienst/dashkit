@@ -1,18 +1,26 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
-import { MatTooltip } from '@angular/material/tooltip';
 import {
   ControlComponent,
+  GeoJSONSourceComponent,
   GeolocateControlDirective,
+  LayerComponent,
   MapComponent,
-  MarkerComponent,
   NavigationControlDirective,
   ScaleControlDirective,
 } from '@maplibre/ngx-maplibre-gl';
-import { LngLatBoundsLike, Map, MapLibreEvent, StyleSpecification } from 'maplibre-gl';
+import {
+  GeoJSONSource,
+  LngLatBoundsLike,
+  Map,
+  MapLayerMouseEvent,
+  MapLibreEvent,
+  StyleSpecification,
+  SymbolLayerSpecification,
+} from 'maplibre-gl';
 import { map } from 'rxjs';
 import { CountGauge } from '../count-gauge/count-gauge';
 import { Image } from '../image/image';
@@ -36,7 +44,8 @@ export interface MapButton {
 @Component({
   imports: [
     MapComponent,
-    MarkerComponent,
+    GeoJSONSourceComponent,
+    LayerComponent,
     ControlComponent,
     NavigationControlDirective,
     ScaleControlDirective,
@@ -47,7 +56,6 @@ export interface MapButton {
     MarkerIcon,
     MatButton,
     MatIcon,
-    MatTooltip,
   ],
   selector: 'gd-map-view',
   styleUrl: './map-view.css',
@@ -60,8 +68,31 @@ export class MapView<T extends MapItem> {
   readonly items = input<T[]>([]);
   // Only these get a marker.
   readonly shownItems = input<T[]>([]);
+  // All markers are features of one source, drawn by one WebGL layer: one DOM element per marker gets slow with many items.
+  protected readonly features = computed(() => ({
+    type: 'FeatureCollection' as const,
+    features: this.shownItems().map((item, index) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'Point' as const, coordinates: [item.location.lon, item.location.lat] },
+      // index: position in shownItems, to find the item of a clicked or hovered feature.
+      properties: { index, icon: item.icon },
+    })),
+  }));
+  // The images don't exist in the basemap's sprite; MapLibre asks drawImage for each one the first time it is needed.
+  // The prefixes keep them apart from the basemap's own images.
+  protected readonly layout: SymbolLayerSpecification['layout'] = {
+    'icon-image': [
+      'case',
+      ['has', 'point_count'],
+      ['concat', 'gd-cluster:', ['get', 'point_count_abbreviated']],
+      ['concat', 'gd-marker:', ['get', 'icon']],
+    ],
+    'icon-allow-overlap': true,
+  };
   // Set while the caller filters the items; shows the reset button.
   readonly filtered = input(false);
+  // Groups markers that are close to each other into one marker with their number; a click on it zooms in.
+  readonly cluster = input(false);
   readonly markerClick = output<T>();
   readonly reset = output();
   // Shown in the top right corner below MapLibre's own controls, in this order.
@@ -108,6 +139,62 @@ export class MapView<T extends MapItem> {
       5000,
     );
     this.destroyRef.onDestroy(() => clearTimeout(timeout));
+  }
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  // Draws the image of a marker ("gd-marker:<icon>") or of a cluster ("gd-cluster:<number of items>") on a canvas.
+  // Colours, size and icon font are read from a hidden gd-marker-icon, so the markers look like it and follow the app's theme.
+  protected readonly drawImage = async (id: string) => {
+    const [kind, text] = id.split(':');
+    if (kind !== 'gd-marker' && kind !== 'gd-cluster') return;
+    const marker = this.host.nativeElement.querySelector<HTMLElement>('.probe .marker')!;
+    const markerStyle = getComputedStyle(marker);
+    const iconStyle = getComputedStyle(marker.querySelector('mat-icon')!);
+    const font =
+      kind === 'gd-marker' ? `${iconStyle.fontSize} ${iconStyle.fontFamily}` : `bold 12px ${markerStyle.fontFamily}`;
+    // Without the icon font the canvas would draw the icon's name as text.
+    await document.fonts.load(font, text);
+    const size = marker.offsetWidth;
+    const border = parseFloat(markerStyle.borderTopWidth);
+    const pixelRatio = Math.ceil(devicePixelRatio);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size * pixelRatio;
+    const context = canvas.getContext('2d')!;
+    context.scale(pixelRatio, pixelRatio);
+    context.beginPath();
+    context.arc(size / 2, size / 2, (size - border) / 2, 0, 2 * Math.PI);
+    context.fillStyle = markerStyle.backgroundColor;
+    context.fill();
+    context.lineWidth = border;
+    context.strokeStyle = markerStyle.borderTopColor;
+    context.stroke();
+    context.font = font;
+    context.fillStyle = markerStyle.color;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, size / 2, size / 2);
+    this.map?.addImage(id, context.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio });
+  };
+  // A click on a marker emits its item; a click on a cluster zooms in until the cluster splits up.
+  protected async onLayerClick(event: MapLayerMouseEvent) {
+    const feature = event.features?.[0];
+    if (!feature) return;
+    const clusterId = feature.properties['cluster_id'];
+    if (clusterId === undefined) {
+      this.markerClick.emit(this.shownItems()[feature.properties['index']]);
+      return;
+    }
+    // Counts as a move, so the reset button appears.
+    this.movedByUser.set(true);
+    const zoom = await this.map?.getSource<GeoJSONSource>('items')?.getClusterExpansionZoom(clusterId);
+    if (feature.geometry.type === 'Point') {
+      this.map?.easeTo({ center: feature.geometry.coordinates as [number, number], zoom });
+    }
+  }
+  // Set while the pointer is over a marker or a cluster; name, the tooltip text, is only set over a marker.
+  protected readonly hovered = signal<{ name?: string; x: number; y: number } | undefined>(undefined);
+  protected onLayerMove(event: MapLayerMouseEvent) {
+    const index = event.features?.[0]?.properties['index'];
+    this.hovered.set({ name: this.shownItems()[index]?.name, x: event.point.x, y: event.point.y });
   }
   // The reset button is only shown if the user moved the map or a filter is set.
   protected readonly movedByUser = signal(false);
