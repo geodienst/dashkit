@@ -34,11 +34,11 @@ Everything else (filters, lists, icons, texts, languages, look) comes later, ste
 
 ## 3. Show a first draft
 
-As soon as the data is usable, build a page with only the title and a map that shows one marker per item (see "How to build" below). Start it and let the person look at it in the browser. When they like it, save it as described in step 4.
+As soon as the data is usable, build a page with only the title and a map that shows one marker per item (see "How to build" below). Start it and let the person look at it in the browser. Tell them that they can type "help" at any time to see the available commands (see "Commands" in step 4). When they like it, save it as described in step 4.
 
 ## 4. Build together, step by step
 
-Ask the person what should come next. If they don't know, suggest a few things in plain words, e.g. a filter, a list, a table, icons per category, a legend, a text like an FAQ, other languages, a logo or colors.
+Ask the person what should come next. If they don't know, do the same as for the command "what next" (see "Commands" below).
 
 For each wish:
 
@@ -54,14 +54,44 @@ If they don't ask for a change but go straight on to the next wish, that also me
 
 Repeat until the person says the dashboard is done.
 
-### Going back
+### Commands
 
-If the person wants to go back, e.g. after a mistake or because they don't like a change:
+The person can type these commands at any time. Follow them also when the person asks for the same thing in their own words or language. A command is not a wish: don't save anything because of it.
 
-1. Read the Git history and show it as a numbered list of the saved steps in plain words, newest first, with date and time.
-2. Ask to which step the dashboard should go back. Changes that aren't saved yet are lost; say so.
-3. Discard the changes that aren't saved yet, go back with `git revert --no-commit <chosen step>..HEAD` and commit with a message like "Back to: Filter by category". So the history keeps everything, and the person can later also go back to a step after the chosen one.
-4. Start the dashboard and let the person look at it.
+#### "help"
+
+Show this list, in the person's language. Keep the command names as they are:
+
+- **help** – shows this list
+- **what next** – suggests what could be added to the dashboard
+- **history** – shows all saved steps and lets you go back to one of them
+- **revert** – throws away everything since the last saved step
+
+#### "what next"
+
+1. Look at what the dashboard already shows and which columns its data has.
+2. Read the catalogue (see step 5).
+3. Show a numbered list of 3 to 5 things that the catalogue allows, that fit the data and that the dashboard doesn't have yet. One sentence each, in plain words.
+4. Ask which one they want. Their choice is a wish: build it as described above.
+
+#### "history"
+
+1. Run `git log`. If there are no saved steps, say so and stop.
+2. Show the saved steps as a numbered list in plain words, newest first, with date and time.
+3. Ask whether they want to go back to one of them, and to which one. If they don't, change nothing and stop.
+4. Run `git status --short`. If it shows changes, do steps 2, 4, 5 and 6 of "revert". If the person says no there, stop.
+5. If they chose the newest step, skip this step. Otherwise run `git revert --no-commit <chosen step>..HEAD` and commit with a message like "Back to: Filter by category". Never use `git reset` to go back to an older step: the history must keep everything, so that the person can also return to a step after the chosen one.
+6. Run `npm install`, start the dashboard and let the person look at it.
+
+#### "revert"
+
+1. Run `git status --short`. If it shows no changes, say that there is nothing to throw away, offer "history" to go back further, and stop.
+2. Find out what changed: read `git diff HEAD` and the new files (marked `??`).
+3. Tell the person to which saved step the dashboard goes back (message, date and time of the last commit).
+4. List everything that will be lost, in plain words, as the person sees it in the dashboard, e.g. "the list beside the map", "the new title". Name wishes noted in `WISHES.md` too, if they would be lost.
+5. Warn that this can't be undone, and ask "Do you really want this?". Wait for the answer. If it isn't a clear yes, change nothing and stop.
+6. Run `git reset --hard` and then `git clean -fd`, both in the dashboard folder.
+7. Run `npm install`, start the dashboard and let the person look at it.
 
 ## 5. Check every wish against the catalogue
 
