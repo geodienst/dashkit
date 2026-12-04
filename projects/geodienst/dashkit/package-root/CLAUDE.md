@@ -1,0 +1,1 @@
+`@geodienst/dashkit` is a library: never change it, also not in `node_modules`. If a component has a bug or lacks a feature, read the docs in `node_modules/@geodienst/dashkit/docs/`, then write an issue for https://github.com/geodienst/dashkit/issues/new (short title, plain text: what and why) and let the user choose: open it now, note it in `WISHES.md` for later, or drop it.

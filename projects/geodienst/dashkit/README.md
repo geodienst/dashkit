@@ -46,6 +46,11 @@ npm installs the other peer dependencies automatically. The second line adds the
 
 - `src/theme.scss` is the app's Angular Material theme. The components take all colors and fonts from it.
 - `main.ts` tells MapLibre where its worker is: `setWorkerUrl('maplibre/maplibre-gl-worker.mjs')` (from `maplibre-gl`).
+- `CLAUDE.md` / `AGENTS.md` of the app: add this line, so that AI assistants report problems in a component instead of working around them:
+
+  ```markdown
+  `@geodienst/dashkit` is a library: never change it, also not in `node_modules`. If a component has a bug or lacks a feature, read the docs in `node_modules/@geodienst/dashkit/docs/`, then write an issue for https://github.com/geodienst/dashkit/issues/new (short title, plain text: what and why) and let the user choose: open it now, note it in `WISHES.md` for later, or drop it.
+  ```
 
 ### Translations
 

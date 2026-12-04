@@ -11,6 +11,7 @@ The components come from the first app that uses the package.
   - `src/public-api.ts` – everything the main entry point exports; a new component must be added here
   - `testing/src/` – secondary entry point `@geodienst/dashkit/testing` (MapLibre stubs for app tests)
   - `package.json` – the package manifest: name, version, peer dependencies
+  - `package-root/` – `CLAUDE.md` / `AGENTS.md` for apps using the package, copied to the package root; they are not instructions for this repo
 - `package.json` (root) – the workspace: dev tooling and the packages needed to build and test; never published
 
 ```powershell

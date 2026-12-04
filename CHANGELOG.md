@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.4
+
+The components themselves are unchanged.
+
+### Added
+
+- The package README asks apps to add a line to their `CLAUDE.md` / `AGENTS.md`, so that AI assistants write an issue for a component problem instead of changing the library.
+- The package contains a `CLAUDE.md` and an `AGENTS.md` with the same line, for apps that don't have it yet.
+
 ## 0.3.3
 
 The components themselves are unchanged.

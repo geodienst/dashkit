@@ -21,6 +21,7 @@
             "assets": [
               { "glob": "*.xlf", "input": "projects/geodienst/dashkit/src/lib/locale", "output": "locale" },
               { "glob": "LICENSE", "input": ".", "output": "." },
+              { "glob": "{CLAUDE,AGENTS}.md", "input": "projects/geodienst/dashkit/package-root", "output": "." },
               { "glob": "*.md", "input": "docs/create-dashboard", "output": "docs/create-dashboard" },
               { "glob": "**/*.ts", "input": "projects/geodienst/dashkit/src/lib", "output": "src/lib" }
             ],
