@@ -4,7 +4,7 @@
 </mat-form-field>
 <mat-action-list>
   @for (row of rows(); track $index) {
-    <button mat-list-item [matTooltip]="row.text" (click)="itemClick.emit(row.item)">
+    <button mat-list-item [matTooltip]="row.text" matTooltipTouchGestures="off" (click)="itemClick.emit(row.item)">
       @if (icon(); as icon) {
         <span matListItemIcon><ng-container *ngTemplateOutlet="icon; context: { $implicit: row.item }" /></span>
       }

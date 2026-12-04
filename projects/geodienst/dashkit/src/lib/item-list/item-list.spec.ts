@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatInputHarness } from '@angular/material/input/testing';
 import { MatActionListItemHarness } from '@angular/material/list/testing';
+import { MAT_TOOLTIP_DEFAULT_OPTIONS } from '@angular/material/tooltip';
 import { MatTooltipHarness } from '@angular/material/tooltip/testing';
 import { clearTranslations, loadTranslations } from '@angular/localize';
 import { ItemList } from './item-list';
@@ -99,6 +100,18 @@ describe('ItemList', () => {
     }
 
     expect(texts).toEqual(['A', 'B']);
+  });
+
+  it('lets a swipe over the lines scroll the list on touch devices', async () => {
+    // Tells the tooltip it runs on a device without hover, i.e. a touchscreen.
+    TestBed.configureTestingModule({
+      providers: [{ provide: MAT_TOOLTIP_DEFAULT_OPTIONS, useValue: { detectHoverCapability: () => false } }],
+    });
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+
+    const lines: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('.mat-mdc-list-item')];
+    expect(lines.map((line) => line.style.touchAction)).not.toContain('none');
   });
 
   it('shows the given icon template in front of each line, with its item', async () => {
