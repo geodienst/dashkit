@@ -72,6 +72,8 @@ export class MapView<T extends MapItem> {
   readonly logo = input<string>();
   // Icon name → label for the legend; the order of the keys is the order in the legend.
   readonly legendLabels = input<Record<string, string>>({});
+  // Set to false to hide the legend, e.g. when all items have the same icon.
+  readonly showLegend = input(true);
   protected readonly iconOf = (item: T) => item.icon;
   // On a smartphone-sized screen (below 600px) the count gauge sits next to the legend instead of in the bottom right corner.
   protected readonly small = toSignal(

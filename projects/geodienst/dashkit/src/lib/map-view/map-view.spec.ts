@@ -109,6 +109,24 @@ describe('MapView', () => {
     expect(fixture.nativeElement.querySelector('gd-legend')?.textContent).toContain('Trans people');
   });
 
+  it('shows no legend when showLegend is false', async () => {
+    const fixture = createMapView();
+    fixture.componentRef.setInput('showLegend', false);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('gd-legend')).toBeNull();
+  });
+
+  it('still shows the count gauge without the legend on a small screen', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addListener() {}, removeListener() {} }));
+    const fixture = createMapView();
+    fixture.componentRef.setInput('showLegend', false);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelector('gd-legend')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.bottom-left gd-count-gauge')).not.toBeNull();
+  });
+
   it('shows the count gauge next to the legend instead of in the bottom right corner on a small screen', async () => {
     // jsdom has no matchMedia; this stand-in matches every media query, like a smartphone screen would match the small ones.
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addListener() {}, removeListener() {} }));
