@@ -58,12 +58,14 @@
   </div>
 </div>
 <div class="bottom-left">
-  <gd-legend
-    [items]="items()"
-    [shownItems]="shownItems()"
-    [iconOf]="iconOf"
-    [labels]="legendLabels()"
-  />
+  @if (showLegend()) {
+    <gd-legend
+      [items]="items()"
+      [shownItems]="shownItems()"
+      [iconOf]="iconOf"
+      [labels]="legendLabels()"
+    />
+  }
   @if (small()) {
     <gd-count-gauge [count]="shownItems().length" [total]="items().length" />
     @if (movedByUser() || filtered()) {
